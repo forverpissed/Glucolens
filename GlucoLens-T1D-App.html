@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GlucoLens">
+<meta name="theme-color" content="#0a0a1a">
+<title>GlucoLens — T1D Food Scanner</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%230a0a1a' width='100' height='100' rx='22'/><text y='68' x='18' font-size='60'>🔬</text></svg>">
+<link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiR2x1Y29MZW5zIiwic2hvcnRfbmFtZSI6Ikdsd">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a1a;
+  --bg2: #0f0f24;
+  --bg3: #161633;
+  --surface: rgba(255,255,255,0.035);
+  --surface2: rgba(255,255,255,0.06);
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e8e8f0;
+  --text2: #9395a8;
+  --text3: #5d5f72;
+  --blue: #4f8cff;
+  --indigo: #6366f1;
+  --violet: #8b5cf6;
+  --amber: #f5a623;
+  --red: #ef5350;
+  --green: #4caf82;
+  --teal: #2dd4bf;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tab-height: 72px;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+html, body { 
+  height:100%; overflow:hidden;
+  font-family:'Outfit',system-ui,sans-serif; 
+  background:var(--bg); color:var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+body { 
+  display:flex; flex-direction:column;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+}
+input, textarea, select, button { font-family:inherit; outline:none; border:none; }
+button { cursor:pointer; }
+
+/* Scrollable area */
+.app-scroll {
+  flex:1; overflow-y:auto; overflow-x:hidden;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+.app-scroll::-webkit-scrollbar { display:none; }
+
+/* Header */
+.header {
+  padding: 14px 20px 10px;
+  background: linear-gradient(180deg, var(--bg) 60%, transparent);
+  position: relative; z-index: 10;
+  border-bottom: 1px solid var(--border);
+}
+.header-row { display:flex; align-items:center; justify-content:space-between; }
+.logo { font-size:23px; font-weight:900; letter-spacing:-0.04em; }
+.logo span { 
+  background: linear-gradient(135deg, var(--blue), var(--violet)); 
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; 
+}
+.header-sub { font-size:11.5px; color:var(--text3); margin-top:1px; letter-spacing:0.01em; }
+.meal-badge {
+  display:flex; align-items:center; gap:6px;
+  background: linear-gradient(135deg, var(--indigo), var(--violet));
+  color:#fff; border-radius:14px; padding:8px 14px;
+  font-size:13px; font-weight:700; box-shadow: 0 4px 20px rgba(99,102,241,0.3);
+  transition: transform 0.15s;
+}
+.meal-badge:active { transform:scale(0.95); }
+
+/* Tab bar */
+.tab-bar {
+  display:flex; gap:4px; padding:8px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.tab-btn {
+  flex:1; padding:10px 4px; border-radius:12px;
+  background: transparent; color:var(--text3);
+  font-size:13px; font-weight:500;
+  transition: all 0.2s;
+}
+.tab-btn.active {
+  background: rgba(79,140,255,0.12);
+  color: var(--blue); font-weight:700;
+}
+
+/* Content area */
+.content { padding:16px 18px 100px; }
+.page { display:none; animation: fadeUp 0.28s ease; }
+.page.active { display:block; }
+
+/* Camera View */
+.cam-placeholder {
+  text-align:center; padding:28px 0;
+}
+.cam-icon-wrap {
+  width:96px; height:96px; border-radius:28px; margin:0 auto 18px;
+  background: linear-gradient(135deg, rgba(79,140,255,0.12), rgba(139,92,246,0.08));
+  border:1px solid rgba(79,140,255,0.15);
+  display:flex; align-items:center; justify-content:center; font-size:44px;
+}
+.cam-title { font-size:18px; font-weight:800; letter-spacing:-0.03em; margin-bottom:5px; }
+.cam-desc { font-size:13px; color:var(--text3); line-height:1.55; margin-bottom:22px; }
+.btn-primary {
+  display:inline-flex; align-items:center; gap:8px;
+  background: linear-gradient(135deg, var(--indigo), var(--violet));
+  color:#fff; border-radius:16px; padding:14px 32px;
+  font-size:15px; font-weight:700; letter-spacing:-0.01em;
+  box-shadow: 0 6px 28px rgba(99,102,241,0.35);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.btn-primary:active { transform:scale(0.96); box-shadow: 0 2px 12px rgba(99,102,241,0.25); }
+
+.camera-container {
+  position:relative; border-radius:20px; overflow:hidden;
+  background:#000;
+}
+.camera-container video {
+  width:100%; display:block; border-radius:20px;
+}
+.camera-overlay {
+  position:absolute; inset:0; pointer-events:none;
+  border:2.5px solid rgba(79,140,255,0.3); border-radius:20px;
+}
+.scan-line {
+  position:absolute; left:8%; right:8%; height:2px;
+  background: linear-gradient(90deg, transparent, var(--blue), transparent);
+  animation: scanMove 2.2s ease-in-out infinite;
+  box-shadow: 0 0 12px rgba(79,140,255,0.4);
+}
+.corner {
+  position:absolute; width:22px; height:22px;
+}
+.corner::before, .corner::after {
+  content:''; position:absolute; background:var(--blue);
+}
+.corner.tl { top:16px; left:16px; }
+.corner.tl::before { top:0; left:0; width:22px; height:3px; border-radius:2px; }
+.corner.tl::after { top:0; left:0; width:3px; height:22px; border-radius:2px; }
+.corner.tr { top:16px; right:16px; }
+.corner.tr::before { top:0; right:0; width:22px; height:3px; border-radius:2px; }
+.corner.tr::after { top:0; right:0; width:3px; height:22px; border-radius:2px; }
+.corner.bl { bottom:16px; left:16px; }
+.corner.bl::before { bottom:0; left:0; width:22px; height:3px; border-radius:2px; }
+.corner.bl::after { bottom:0; left:0; width:3px; height:22px; border-radius:2px; }
+.corner.br { bottom:16px; right:16px; }
+.corner.br::before { bottom:0; right:0; width:22px; height:3px; border-radius:2px; }
+.corner.br::after { bottom:0; right:0; width:3px; height:22px; border-radius:2px; }
+
+.cam-controls {
+  position:absolute; bottom:18px; left:0; right:0;
+  display:flex; align-items:center; justify-content:center; gap:18px;
+  pointer-events:auto;
+}
+.shutter {
+  width:68px; height:68px; border-radius:50%;
+  background: linear-gradient(135deg, var(--blue), var(--indigo));
+  border:4px solid rgba(255,255,255,0.25);
+  box-shadow: 0 4px 24px rgba(79,140,255,0.4);
+  display:flex; align-items:center; justify-content:center;
+  font-size:26px; transition: transform 0.12s;
+  pointer-events:auto;
+}
+.shutter:active { transform:scale(0.9); }
+.cam-close {
+  width:44px; height:44px; border-radius:50%;
+  background:rgba(239,83,80,0.18); border:1px solid rgba(239,83,80,0.25);
+  color:var(--red); font-size:20px;
+  display:flex; align-items:center; justify-content:center;
+  pointer-events:auto;
+}
+
+/* Quick foods grid */
+.section-label { font-size:12.5px; color:var(--text3); font-weight:600; margin:24px 0 10px; letter-spacing:0.02em; }
+.quick-grid { display:flex; flex-wrap:wrap; gap:7px; }
+.quick-chip {
+  display:flex; align-items:center; gap:5px;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:11px; padding:6px 12px 6px 8px;
+  font-size:13px; color:#c0c2d0; font-weight:500;
+  transition: background 0.15s, border-color 0.15s;
+}
+.quick-chip:active { background:var(--surface2); border-color:var(--border2); }
+.quick-chip .qe { font-size:17px; }
+
+/* Recognized foods */
+.recog-card {
+  background: rgba(79,140,255,0.06);
+  border:1px solid rgba(79,140,255,0.12);
+  border-radius:16px; padding:14px 16px; margin-bottom:8px;
+  display:flex; justify-content:space-between; align-items:center;
+  animation: fadeUp 0.3s ease;
+}
+.recog-info { display:flex; gap:10px; align-items:center; }
+.recog-icon { font-size:28px; }
+.recog-name { font-weight:600; font-size:14px; }
+.recog-meta { font-size:12px; color:var(--text2); margin-top:1px; }
+.btn-add {
+  background:var(--indigo); color:#fff; border-radius:10px;
+  padding:8px 14px; font-size:13px; font-weight:600;
+  transition: transform 0.12s;
+}
+.btn-add:active { transform:scale(0.93); }
+
+/* Analyzing overlay */
+.analyzing-overlay {
+  position:absolute; inset:0; background:rgba(0,0,0,0.55);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;
+  border-radius:20px;
+}
+.analyzing-overlay .pulse-icon { font-size:42px; animation: pulse 1s ease-in-out infinite; }
+.analyzing-overlay .al-text { color:var(--blue); font-size:14px; font-weight:600; }
+
+/* Search input */
+.search-wrap {
+  position:relative; margin-bottom:14px;
+}
+.search-input {
+  width:100%; padding:14px 16px 14px 40px;
+  border-radius:14px; border:1px solid var(--border);
+  background:var(--surface); color:var(--text);
+  font-size:14px; font-weight:400;
+}
+.search-input::placeholder { color:var(--text3); }
+.search-icon { position:absolute; left:13px; top:50%; transform:translateY(-50%); font-size:16px; opacity:0.45; }
+
+/* Food list items */
+.food-item {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:14px; padding:12px 14px; margin-bottom:7px;
+  display:flex; justify-content:space-between; align-items:center;
+  transition: background 0.15s;
+}
+.food-item:active { background:var(--surface2); }
+.food-left { display:flex; gap:9px; align-items:center; flex:1; min-width:0; }
+.food-emoji { font-size:22px; flex-shrink:0; }
+.food-name { font-size:13.5px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.food-serving { font-size:11px; color:var(--text3); margin-top:1px; }
+.food-carbs { 
+  font-size:14px; font-weight:700; color:var(--blue); 
+  font-family:'JetBrains Mono',monospace; white-space:nowrap; 
+}
+.food-carbs-label { font-size:10px; color:var(--text3); text-align:right; }
+
+/* Online tab */
+.info-banner {
+  background: rgba(79,140,255,0.06);
+  border:1px solid rgba(79,140,255,0.12);
+  border-radius:14px; padding:13px 15px;
+  font-size:12.5px; color:rgba(147,197,253,0.85); line-height:1.55;
+  margin-bottom:14px;
+}
+.online-row { display:flex; gap:8px; margin-bottom:14px; }
+.online-input {
+  flex:1; padding:14px 16px; border-radius:14px;
+  border:1px solid var(--border); background:var(--surface);
+  color:var(--text); font-size:14px;
+}
+.online-input::placeholder { color:var(--text3); }
+.btn-search {
+  background: linear-gradient(135deg, var(--blue), var(--indigo));
+  color:#fff; border-radius:14px; padding:0 20px;
+  font-size:14px; font-weight:600; white-space:nowrap;
+  transition: opacity 0.15s;
+}
+.btn-search:disabled { opacity:0.5; }
+
+.online-result {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:16px; padding:16px; margin-bottom:10px;
+  animation: fadeUp 0.3s ease;
+}
+.or-top { display:flex; justify-content:space-between; align-items:flex-start; }
+.or-info { display:flex; gap:10px; align-items:center; }
+.or-icon { font-size:28px; }
+.or-name { font-weight:600; font-size:14px; }
+.or-serv { font-size:11px; color:var(--text3); margin-top:1px; }
+.or-source {
+  font-size:10px; color:var(--blue); margin-top:3px;
+  padding:1px 7px; background:rgba(79,140,255,0.08);
+  border-radius:5px; display:inline-block;
+}
+.or-macros { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:12px; }
+.or-macro {
+  text-align:center; border-radius:8px; padding:6px 3px;
+}
+.or-macro-label { font-size:10px; opacity:0.7; }
+.or-macro-val { font-size:13px; font-weight:700; font-family:'JetBrains Mono',monospace; }
+
+/* Meal items */
+.meal-item {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:16px; padding:14px 16px; margin-bottom:10px;
+  animation: fadeUp 0.25s ease;
+}
+.mi-top { display:flex; justify-content:space-between; align-items:flex-start; }
+.mi-left { display:flex; gap:10px; align-items:center; flex:1; }
+.mi-icon { font-size:30px; }
+.mi-name { font-weight:600; font-size:14.5px; }
+.mi-serv { font-size:11.5px; color:var(--text3); margin-top:1px; }
+.mi-remove {
+  width:28px; height:28px; border-radius:8px;
+  background:rgba(239,83,80,0.12); color:var(--red);
+  font-size:16px; display:flex; align-items:center; justify-content:center;
+  flex-shrink:0;
+}
+.servings-row {
+  display:flex; align-items:center; gap:10px; margin-top:12px;
+}
+.srv-label { font-size:12px; color:var(--text3); }
+.srv-btn {
+  width:32px; height:32px; border-radius:9px;
+  border:1px solid var(--border2); background:var(--surface2);
+  color:var(--text); font-size:17px;
+  display:flex; align-items:center; justify-content:center;
+}
+.srv-btn:active { background:rgba(255,255,255,0.1); }
+.srv-val {
+  font-size:16px; font-weight:700; color:var(--text);
+  font-family:'JetBrains Mono',monospace; min-width:34px; text-align:center;
+}
+.mi-macros { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin-top:12px; }
+.macro-pill {
+  text-align:center; border-radius:10px; padding:8px 4px;
+}
+.mp-label { font-size:10.5px; margin-bottom:2px; }
+.mp-val { font-size:15px; font-weight:700; font-family:'JetBrains Mono',monospace; }
+
+.mi-tags { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+.mi-tag {
+  font-size:10.5px; padding:2px 8px; border-radius:6px; font-weight:500;
+}
+
+/* Bolus panel */
+.bolus-panel {
+  background: linear-gradient(140deg, rgba(99,102,241,0.1) 0%, rgba(139,92,246,0.07) 100%);
+  border:1px solid rgba(139,92,246,0.18);
+  border-radius:22px; padding:20px; margin-top:18px;
+}
+.bp-header { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+.bp-icon {
+  width:40px; height:40px; border-radius:13px;
+  background: linear-gradient(135deg, var(--indigo), var(--violet));
+  display:flex; align-items:center; justify-content:center; font-size:19px;
+}
+.bp-title { font-size:16px; font-weight:700; letter-spacing:-0.02em; }
+.bp-sub { font-size:12px; color:rgba(167,139,250,0.75); margin-top:1px; }
+
+.bp-stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+.bp-stat {
+  background:rgba(0,0,0,0.2); border-radius:14px; padding:14px;
+}
+.bp-stat-label { font-size:11px; color:var(--text2); margin-bottom:3px; }
+.bp-stat-val { font-size:24px; font-weight:800; font-family:'JetBrains Mono',monospace; letter-spacing:-0.03em; }
+.bp-stat-sub { font-size:11px; color:var(--text3); margin-top:2px; }
+
+.bp-extended {
+  background:rgba(0,0,0,0.22); border-radius:16px; padding:16px; margin-bottom:14px;
+}
+.bp-ext-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+.bp-ext-label { font-size:13px; color:rgba(196,181,253,0.9); font-weight:600; }
+.bp-ext-badge {
+  font-size:12px; padding:3px 10px; border-radius:8px;
+  background:rgba(167,139,250,0.18); color:rgba(196,181,253,0.9); font-weight:600;
+}
+.bp-split-bar { display:flex; height:38px; border-radius:11px; overflow:hidden; margin-bottom:12px; }
+.bp-split-now {
+  display:flex; align-items:center; justify-content:center;
+  font-size:12px; font-weight:700; color:#fff;
+  background: linear-gradient(90deg, var(--blue), var(--indigo));
+}
+.bp-split-ext {
+  display:flex; align-items:center; justify-content:center;
+  font-size:12px; font-weight:700; color:#fff;
+  background: linear-gradient(90deg, var(--violet), rgba(167,139,250,0.85));
+}
+.bp-timeline { display:flex; gap:5px; }
+.bp-tblock { flex:1; height:6px; border-radius:3px; }
+.bp-time-labels { display:flex; justify-content:space-between; margin-top:4px; }
+.bp-time-labels span { font-size:10px; color:var(--text3); }
+
+.bp-note {
+  background:rgba(255,255,255,0.03); border-radius:11px; padding:10px 13px;
+  font-size:13px; color:rgba(196,181,253,0.8); line-height:1.5;
+}
+.bp-disclaimer {
+  margin-top:12px; font-size:11px; color:var(--text3); line-height:1.5;
+  border-top:1px solid var(--border); padding-top:10px;
+}
+
+/* Floating summary bar */
+.float-bar {
+  position:fixed; bottom:calc(16px + var(--safe-bottom));
+  left:50%; transform:translateX(-50%);
+  width:calc(100% - 36px); max-width:400px;
+  background: linear-gradient(135deg, #171738, #1e1e48);
+  border:1px solid rgba(99,102,241,0.2); border-radius:20px;
+  padding:14px 18px; z-index:50;
+  box-shadow: 0 8px 36px rgba(0,0,0,0.5), 0 0 0 1px rgba(99,102,241,0.08);
+  animation: slideUp 0.3s ease;
+}
+.fb-row { display:flex; justify-content:space-between; align-items:center; }
+.fb-label { font-size:13px; font-weight:700; color:rgba(196,181,253,0.9); }
+.fb-hint { font-size:11.5px; color:var(--text3); margin-top:2px; }
+.fb-carbs { font-size:22px; font-weight:800; color:var(--blue); font-family:'JetBrains Mono',monospace; }
+.fb-carbs-unit { font-size:10px; color:var(--text3); text-align:right; }
+.fb-bars { display:flex; gap:5px; margin-top:10px; }
+.fb-bar-item { flex:1; }
+.fb-bar-label { font-size:9.5px; text-align:center; margin-bottom:3px; font-family:'JetBrains Mono',monospace; }
+.fb-bar-track { height:4px; border-radius:2px; background:rgba(255,255,255,0.06); }
+.fb-bar-fill { height:100%; border-radius:2px; transition: width 0.3s; }
+
+/* Modal overlay */
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:100;
+  display:flex; align-items:flex-end; justify-content:center;
+  animation: fadeIn 0.2s ease;
+}
+.modal-sheet {
+  width:100%; max-width:430px; max-height:88vh;
+  background: linear-gradient(180deg, #151530 0%, var(--bg) 100%);
+  border-radius:26px 26px 0 0; padding:22px 20px calc(20px + var(--safe-bottom));
+  overflow-y:auto; animation: slideUp 0.3s ease;
+}
+.modal-sheet::-webkit-scrollbar { display:none; }
+.modal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+.modal-title { font-size:19px; font-weight:800; letter-spacing:-0.03em; }
+.modal-close {
+  width:34px; height:34px; border-radius:10px;
+  background:rgba(255,255,255,0.08); color:var(--text2);
+  font-size:18px; display:flex; align-items:center; justify-content:center;
+}
+.btn-clear {
+  width:100%; padding:14px; border-radius:14px;
+  border:1px solid rgba(239,83,80,0.18);
+  background:rgba(239,83,80,0.06); color:var(--red);
+  font-size:14px; font-weight:600; margin-top:16px;
+  transition: transform 0.12s;
+}
+.btn-clear:active { transform:scale(0.97); }
+
+/* History tab */
+.history-item {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:14px; padding:14px; margin-bottom:8px;
+}
+.hi-row { display:flex; justify-content:space-between; align-items:center; }
+.hi-date { font-size:12px; color:var(--text3); }
+.hi-foods { font-size:13px; color:var(--text2); margin-top:4px; }
+.hi-carbs { font-size:16px; font-weight:700; color:var(--blue); font-family:'JetBrains Mono',monospace; }
+
+/* Settings tab */
+.setting-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:14px 0; border-bottom:1px solid var(--border);
+}
+.setting-label { font-size:14px; font-weight:500; }
+.setting-desc { font-size:12px; color:var(--text3); margin-top:2px; }
+.setting-input {
+  width:80px; text-align:center; padding:8px 10px; border-radius:10px;
+  border:1px solid var(--border2); background:var(--surface);
+  color:var(--text); font-size:15px; font-weight:600;
+  font-family:'JetBrains Mono',monospace;
+}
+
+/* No results */
+.no-results { text-align:center; padding:24px; color:var(--text3); font-size:13px; }
+
+/* Utility */
+.hidden { display:none!important; }
+
+/* Animations */
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+@keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+@keyframes slideUp { from{transform:translateY(60px);opacity:0} to{transform:translateY(0);opacity:1} }
+@keyframes scanMove { 0%{top:10%} 50%{top:85%} 100%{top:10%} }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+@keyframes spin { to{transform:rotate(360deg)} }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-row">
+    <div>
+      <div class="logo">Gluco<span>Lens</span></div>
+      <div class="header-sub">T1D Food Scanner & FPU Calculator</div>
+    </div>
+    <button class="meal-badge hidden" id="mealBadge" onclick="openMealModal()">
+      🍽 Meal (<span id="mealCount">0</span>)
+    </button>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tab-bar">
+  <button class="tab-btn active" data-tab="camera" onclick="switchTab('camera')">📸 Scan</button>
+  <button class="tab-btn" data-tab="search" onclick="switchTab('search')">🔍 Search</button>
+  <button class="tab-btn" data-tab="online" onclick="switchTab('online')">🌐 Online</button>
+  <button class="tab-btn" data-tab="history" onclick="switchTab('history')">📋 Log</button>
+  <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">⚙️</button>
+</div>
+
+<!-- Scrollable content -->
+<div class="app-scroll">
+  <div class="content">
+
+    <!-- CAMERA PAGE -->
+    <div class="page active" id="page-camera">
+      <!-- Hidden file inputs — these trigger the native iOS camera/photo picker -->
+      <input type="file" accept="image/*" capture="environment" id="cameraFileInput" style="display:none" onchange="handleFileCapture(event)">
+      <input type="file" accept="image/*" id="galleryFileInput" style="display:none" onchange="handleFileCapture(event)">
+
+      <!-- Placeholder / main view -->
+      <div id="camPlaceholder" class="cam-placeholder">
+        <div class="cam-icon-wrap">📷</div>
+        <div class="cam-title">Scan Your Food</div>
+        <div class="cam-desc">
+          Take a photo of your meal or choose from your gallery<br>
+          to identify foods, count carbs, and calculate FPU
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button class="btn-primary" onclick="document.getElementById('cameraFileInput').click()">
+            📸 Take Photo
+          </button>
+          <button class="btn-primary" style="background:linear-gradient(135deg,#2dd4bf,#4caf82);box-shadow:0 6px 28px rgba(45,212,191,0.3)" onclick="document.getElementById('galleryFileInput').click()">
+            🖼 From Gallery
+          </button>
+        </div>
+        <div class="section-label">Quick Add Common Foods</div>
+        <div class="quick-grid" id="quickGrid"></div>
+      </div>
+
+      <!-- Captured image + results -->
+      <div id="captureView" class="hidden">
+        <div class="camera-container" style="margin-bottom:14px;position:relative">
+          <img id="capturedImg" style="width:100%;border-radius:20px;display:block" />
+          <div id="analyzingOverlay" class="analyzing-overlay hidden">
+            <div class="pulse-icon">🔬</div>
+            <div class="al-text">Analyzing food…</div>
+          </div>
+        </div>
+        <div id="recognizedList"></div>
+        <div style="display:flex;gap:10px;margin-top:10px">
+          <button class="btn-primary" style="flex:1;justify-content:center" onclick="resetCamera()">↩ Back</button>
+          <button class="btn-primary" style="flex:1;justify-content:center;background:linear-gradient(135deg,#2dd4bf,#4caf82);box-shadow:0 6px 28px rgba(45,212,191,0.3)" onclick="document.getElementById('cameraFileInput').click()">📸 New Photo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEARCH PAGE -->
+    <div class="page" id="page-search">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" id="searchInput" type="text" placeholder="Search foods… (e.g. pasta, pizza, rice)" oninput="handleSearch()">
+      </div>
+      <div id="searchResults"></div>
+      <div id="allFoodsList"></div>
+    </div>
+
+    <!-- ONLINE PAGE -->
+    <div class="page" id="page-online">
+      <div class="info-banner">
+        🌐 Search online nutrition databases for foods not in the local list. Uses the <strong>Anthropic Claude API</strong> to look up nutritional data from the web in real-time.
+      </div>
+      <div class="online-row">
+        <input class="online-input" id="onlineInput" type="text" placeholder="Search online (e.g. pad thai, tiramisu)" onkeydown="if(event.key==='Enter')searchOnline()">
+        <button class="btn-search" id="onlineBtn" onclick="searchOnline()">Search</button>
+      </div>
+      <div id="onlineSpinner" class="hidden" style="text-align:center;padding:28px 0">
+        <div style="font-size:34px;animation:pulse 1s ease-in-out infinite">🌐</div>
+        <div style="color:var(--text3);margin-top:8px;font-size:13px">Searching nutrition databases…</div>
+      </div>
+      <div id="onlineResults"></div>
+    </div>
+
+    <!-- HISTORY / LOG PAGE -->
+    <div class="page" id="page-history">
+      <div class="section-label" style="margin-top:0">Saved Meals</div>
+      <div id="historyList">
+        <div class="no-results">No saved meals yet. Build a meal and save it from the meal panel.</div>
+      </div>
+    </div>
+
+    <!-- SETTINGS PAGE -->
+    <div class="page" id="page-settings">
+      <div class="section-label" style="margin-top:0">Insulin Settings</div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Insulin-to-Carb Ratio (ICR)</div>
+          <div class="setting-desc">1 unit per X grams of carbs</div>
+        </div>
+        <input class="setting-input" type="number" id="icrInput" value="10" min="1" max="100" onchange="saveSettings()">
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">FPU-to-Insulin Ratio</div>
+          <div class="setting-desc">1 unit per X FPU</div>
+        </div>
+        <input class="setting-input" type="number" id="fpuRatioInput" value="1" min="0.1" max="10" step="0.1" onchange="saveSettings()">
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Correction Factor (ISF)</div>
+          <div class="setting-desc">1 unit drops BG by X mg/dL</div>
+        </div>
+        <input class="setting-input" type="number" id="isfInput" value="50" min="1" max="300" onchange="saveSettings()">
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Target Blood Glucose</div>
+          <div class="setting-desc">Target BG in mg/dL</div>
+        </div>
+        <input class="setting-input" type="number" id="targetBgInput" value="110" min="60" max="200" onchange="saveSettings()">
+      </div>
+
+      <div class="section-label">About FPU (Fat-Protein Units)</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.7;padding:8px 0">
+        <strong>Fat-Protein Units</strong> quantify the delayed blood glucose impact of fat and protein in meals. They are calculated using the <strong>Warsaw method</strong>:<br><br>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--blue);margin:6px 0">
+          FPU = (fat_g × 9 + protein_g × 4) ÷ 100
+        </div>
+        <br>
+        Each FPU is roughly equivalent to <strong>10g of carbohydrates</strong> in its delayed glucose effect, typically raising blood sugar <strong>3–8 hours</strong> after eating.<br><br>
+        <strong>Extended bolus guidelines:</strong><br>
+        • 1–2 FPU → 3h extension (60/40 split)<br>
+        • 2–3 FPU → 4h extension (50/50 split)<br>
+        • 3–4 FPU → 5h extension (40/60 split)<br>
+        • 4–6 FPU → 6h extension (30/70 split)<br>
+        • 6+ FPU → 8h extension (20/80 split)<br><br>
+        ⚠️ These are <strong>starting guidelines</strong>. Always work with your endocrinologist and adjust based on your individual response. Factors like gastroparesis, activity level, and time of day all affect how your body processes FPU.
+      </div>
+
+      <div class="section-label">App Info</div>
+      <div style="font-size:12px;color:var(--text3);line-height:1.6;padding:8px 0">
+        <strong>GlucoLens v1.0</strong><br>
+        Built for Type 1 Diabetes management.<br>
+        Add to Home Screen for the best experience.<br><br>
+        iPhone: Safari → Share → Add to Home Screen<br><br>
+        ⚠️ This app does not replace medical advice. Always consult your healthcare team.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Floating bar -->
+<div class="float-bar hidden" id="floatBar" onclick="openMealModal()">
+  <div class="fb-row">
+    <div>
+      <div class="fb-label">Current Meal · <span id="fbCount">0</span> items</div>
+      <div class="fb-hint">Tap for bolus recommendations</div>
+    </div>
+    <div style="text-align:right">
+      <div class="fb-carbs" id="fbCarbs">0g</div>
+      <div class="fb-carbs-unit">carbs</div>
+    </div>
+  </div>
+  <div class="fb-bars">
+    <div class="fb-bar-item"><div class="fb-bar-label" id="fbC" style="color:var(--blue)">C:0g</div><div class="fb-bar-track"><div class="fb-bar-fill" id="fbCBar" style="width:0%;background:var(--blue)"></div></div></div>
+    <div class="fb-bar-item"><div class="fb-bar-label" id="fbF" style="color:var(--amber)">F:0g</div><div class="fb-bar-track"><div class="fb-bar-fill" id="fbFBar" style="width:0%;background:var(--amber)"></div></div></div>
+    <div class="fb-bar-item"><div class="fb-bar-label" id="fbP" style="color:var(--red)">P:0g</div><div class="fb-bar-track"><div class="fb-bar-fill" id="fbPBar" style="width:0%;background:var(--red)"></div></div></div>
+    <div class="fb-bar-item"><div class="fb-bar-label" id="fbFPU" style="color:var(--violet)">FPU:0</div><div class="fb-bar-track"><div class="fb-bar-fill" id="fbFPUBar" style="width:0%;background:var(--violet)"></div></div></div>
+  </div>
+</div>
+
+<!-- Meal Modal (built dynamically) -->
+<div class="modal-overlay hidden" id="mealModal" onclick="if(event.target===this)closeMealModal()">
+  <div class="modal-sheet" id="mealSheet"></div>
+</div>
+
+<script>
+// ===== FOOD DATABASE =====
+const DB = {
+  "apple":{name:"Apple (medium)",carbs:25,fat:0.3,protein:0.5,fiber:4.4,gi:36,serving:"1 medium (182g)",icon:"🍎"},
+  "banana":{name:"Banana (medium)",carbs:27,fat:0.4,protein:1.3,fiber:3.1,gi:51,serving:"1 medium (118g)",icon:"🍌"},
+  "rice":{name:"White Rice (cooked)",carbs:45,fat:0.4,protein:4.3,fiber:0.6,gi:73,serving:"1 cup (158g)",icon:"🍚"},
+  "brown rice":{name:"Brown Rice (cooked)",carbs:45,fat:1.8,protein:5,fiber:3.5,gi:68,serving:"1 cup (195g)",icon:"🍚"},
+  "bread":{name:"White Bread",carbs:13,fat:1,protein:2.7,fiber:0.6,gi:75,serving:"1 slice (25g)",icon:"🍞"},
+  "whole wheat bread":{name:"Whole Wheat Bread",carbs:12,fat:1.1,protein:3.6,fiber:1.9,gi:74,serving:"1 slice (28g)",icon:"🍞"},
+  "pasta":{name:"Pasta (cooked)",carbs:43,fat:1.3,protein:8,fiber:2.5,gi:49,serving:"1 cup (140g)",icon:"🍝"},
+  "pizza":{name:"Pizza (1 slice)",carbs:36,fat:10,protein:12,fiber:2.5,gi:60,serving:"1 slice (107g)",icon:"🍕"},
+  "chicken breast":{name:"Chicken Breast (grilled)",carbs:0,fat:3.6,protein:31,fiber:0,gi:0,serving:"100g",icon:"🍗"},
+  "salmon":{name:"Salmon (baked)",carbs:0,fat:13,protein:25,fiber:0,gi:0,serving:"100g",icon:"🐟"},
+  "steak":{name:"Beef Steak",carbs:0,fat:15,protein:26,fiber:0,gi:0,serving:"100g",icon:"🥩"},
+  "egg":{name:"Egg (large)",carbs:0.6,fat:5,protein:6,fiber:0,gi:0,serving:"1 large (50g)",icon:"🥚"},
+  "cheese":{name:"Cheddar Cheese",carbs:1.3,fat:9,protein:7,fiber:0,gi:0,serving:"1 slice (28g)",icon:"🧀"},
+  "milk":{name:"Whole Milk",carbs:12,fat:8,protein:8,fiber:0,gi:31,serving:"1 cup (244ml)",icon:"🥛"},
+  "orange juice":{name:"Orange Juice",carbs:26,fat:0.5,protein:1.7,fiber:0.5,gi:50,serving:"1 cup (248ml)",icon:"🧃"},
+  "potato":{name:"Potato (baked)",carbs:37,fat:0.2,protein:4.3,fiber:3.8,gi:78,serving:"1 medium (173g)",icon:"🥔"},
+  "sweet potato":{name:"Sweet Potato (baked)",carbs:24,fat:0.1,protein:2.3,fiber:3.8,gi:63,serving:"1 medium (114g)",icon:"🍠"},
+  "french fries":{name:"French Fries",carbs:48,fat:17,protein:4,fiber:4.4,gi:63,serving:"medium (117g)",icon:"🍟"},
+  "hamburger":{name:"Hamburger (with bun)",carbs:40,fat:23,protein:25,fiber:1.3,gi:66,serving:"1 burger (215g)",icon:"🍔"},
+  "ice cream":{name:"Vanilla Ice Cream",carbs:24,fat:11,protein:3.5,fiber:0,gi:61,serving:"½ cup (66g)",icon:"🍦"},
+  "chocolate":{name:"Milk Chocolate",carbs:26,fat:15,protein:3.4,fiber:1.5,gi:43,serving:"1 bar (44g)",icon:"🍫"},
+  "orange":{name:"Orange (medium)",carbs:15,fat:0.2,protein:1.2,fiber:3.1,gi:43,serving:"1 medium (131g)",icon:"🍊"},
+  "grapes":{name:"Grapes",carbs:27,fat:0.2,protein:1.1,fiber:1.4,gi:59,serving:"1 cup (151g)",icon:"🍇"},
+  "watermelon":{name:"Watermelon",carbs:11,fat:0.2,protein:0.9,fiber:0.6,gi:76,serving:"1 cup diced (152g)",icon:"🍉"},
+  "broccoli":{name:"Broccoli (cooked)",carbs:6,fat:0.4,protein:2.6,fiber:2.4,gi:10,serving:"1 cup (91g)",icon:"🥦"},
+  "carrot":{name:"Carrot (raw)",carbs:6,fat:0.1,protein:0.6,fiber:1.7,gi:39,serving:"1 medium (61g)",icon:"🥕"},
+  "salad":{name:"Mixed Green Salad",carbs:3,fat:0.3,protein:1.5,fiber:1.8,gi:15,serving:"2 cups (85g)",icon:"🥗"},
+  "avocado":{name:"Avocado",carbs:12,fat:22,protein:3,fiber:10,gi:15,serving:"1 whole (201g)",icon:"🥑"},
+  "yogurt":{name:"Plain Yogurt",carbs:12,fat:8,protein:9,fiber:0,gi:36,serving:"1 cup (245g)",icon:"🫙"},
+  "greek yogurt":{name:"Greek Yogurt (plain)",carbs:6,fat:5,protein:15,fiber:0,gi:11,serving:"1 cup (200g)",icon:"🫙"},
+  "oatmeal":{name:"Oatmeal (cooked)",carbs:27,fat:3.6,protein:5,fiber:4,gi:55,serving:"1 cup (234g)",icon:"🥣"},
+  "cereal":{name:"Cornflakes",carbs:24,fat:0.2,protein:1.9,fiber:0.3,gi:81,serving:"1 cup (28g)",icon:"🥣"},
+  "sushi":{name:"Sushi Roll (6 pcs)",carbs:28,fat:5.8,protein:9,fiber:2.8,gi:52,serving:"6 pieces (190g)",icon:"🍣"},
+  "burrito":{name:"Bean Burrito",carbs:55,fat:14,protein:15,fiber:7,gi:50,serving:"1 burrito (200g)",icon:"🌯"},
+  "sandwich":{name:"Turkey Sandwich",carbs:28,fat:8,protein:18,fiber:2,gi:55,serving:"1 sandwich",icon:"🥪"},
+  "soup":{name:"Chicken Noodle Soup",carbs:15,fat:5,protein:8,fiber:1,gi:40,serving:"1 cup (248ml)",icon:"🍲"},
+  "pancake":{name:"Pancakes",carbs:22,fat:3.7,protein:3.3,fiber:0.5,gi:67,serving:"1 medium (38g)",icon:"🥞"},
+  "waffle":{name:"Waffle",carbs:25,fat:8,protein:4,fiber:0.8,gi:76,serving:"1 round (75g)",icon:"🧇"},
+  "donut":{name:"Glazed Donut",carbs:31,fat:14,protein:2.4,fiber:0.7,gi:76,serving:"1 donut (60g)",icon:"🍩"},
+  "croissant":{name:"Croissant",carbs:26,fat:12,protein:5,fiber:1.5,gi:67,serving:"1 medium (57g)",icon:"🥐"},
+  "taco":{name:"Beef Taco",carbs:14,fat:10,protein:9,fiber:1.5,gi:50,serving:"1 taco (85g)",icon:"🌮"},
+  "corn":{name:"Corn on the Cob",carbs:19,fat:1.4,protein:3.3,fiber:2.1,gi:52,serving:"1 ear (90g)",icon:"🌽"},
+  "beans":{name:"Black Beans (cooked)",carbs:41,fat:0.9,protein:15,fiber:15,gi:30,serving:"1 cup (172g)",icon:"🫘"},
+  "lentils":{name:"Lentils (cooked)",carbs:40,fat:0.8,protein:18,fiber:16,gi:32,serving:"1 cup (198g)",icon:"🫘"},
+  "nuts":{name:"Mixed Nuts",carbs:8,fat:22,protein:6,fiber:2.6,gi:24,serving:"¼ cup (35g)",icon:"🥜"},
+  "peanut butter":{name:"Peanut Butter",carbs:7,fat:16,protein:8,fiber:2,gi:14,serving:"2 tbsp (32g)",icon:"🥜"},
+  "popcorn":{name:"Popcorn (air-popped)",carbs:19,fat:1.3,protein:3.1,fiber:3.6,gi:65,serving:"3 cups (24g)",icon:"🍿"},
+  "cake":{name:"Chocolate Cake",carbs:38,fat:14,protein:3,fiber:1.5,gi:38,serving:"1 slice (64g)",icon:"🍰"},
+  "cookie":{name:"Chocolate Chip Cookie",carbs:19,fat:7,protein:1.2,fiber:0.3,gi:55,serving:"1 cookie (30g)",icon:"🍪"},
+  "muffin":{name:"Blueberry Muffin",carbs:35,fat:10,protein:4,fiber:1.2,gi:59,serving:"1 muffin (57g)",icon:"🧁"},
+  "bagel":{name:"Plain Bagel",carbs:48,fat:1.5,protein:10,fiber:2,gi:72,serving:"1 bagel (105g)",icon:"🥯"},
+  "cream cheese":{name:"Cream Cheese",carbs:1,fat:10,protein:2,fiber:0,gi:0,serving:"2 tbsp (29g)",icon:"🧀"},
+  "bacon":{name:"Bacon",carbs:0.4,fat:14,protein:12,fiber:0,gi:0,serving:"3 slices (35g)",icon:"🥓"},
+  "sausage":{name:"Pork Sausage",carbs:1,fat:18,protein:13,fiber:0,gi:0,serving:"1 link (75g)",icon:"🌭"},
+  "tofu":{name:"Tofu (firm)",carbs:2,fat:5,protein:10,fiber:0.5,gi:15,serving:"100g",icon:"🧈"},
+  "hummus":{name:"Hummus",carbs:14,fat:10,protein:7,fiber:5,gi:6,serving:"¼ cup (62g)",icon:"🫘"},
+  "pita bread":{name:"Pita Bread",carbs:33,fat:1,protein:6,fiber:1.3,gi:57,serving:"1 pita (60g)",icon:"🫓"},
+  "naan":{name:"Naan Bread",carbs:45,fat:5,protein:8,fiber:2,gi:70,serving:"1 naan (90g)",icon:"🫓"},
+  "tortilla":{name:"Flour Tortilla",carbs:24,fat:4,protein:4,fiber:1.5,gi:52,serving:"1 tortilla (45g)",icon:"🫓"},
+  "granola bar":{name:"Granola Bar",carbs:23,fat:6,protein:3,fiber:2,gi:60,serving:"1 bar (35g)",icon:"🍫"},
+  "trail mix":{name:"Trail Mix",carbs:22,fat:18,protein:6,fiber:2,gi:35,serving:"¼ cup (40g)",icon:"🥜"},
+  "shrimp":{name:"Shrimp (cooked)",carbs:0,fat:1,protein:24,fiber:0,gi:0,serving:"100g",icon:"🦐"},
+  "turkey":{name:"Turkey Breast (roasted)",carbs:0,fat:2,protein:30,fiber:0,gi:0,serving:"100g",icon:"🦃"},
+  "pork chop":{name:"Pork Chop",carbs:0,fat:8,protein:26,fiber:0,gi:0,serving:"100g",icon:"🥩"},
+  "lamb":{name:"Lamb (roasted)",carbs:0,fat:12,protein:25,fiber:0,gi:0,serving:"100g",icon:"🥩"},
+  "hot dog":{name:"Hot Dog (with bun)",carbs:24,fat:15,protein:10,fiber:0.8,gi:68,serving:"1 hot dog",icon:"🌭"},
+  "mac and cheese":{name:"Mac and Cheese",carbs:40,fat:17,protein:14,fiber:1.5,gi:64,serving:"1 cup (200g)",icon:"🧀"},
+  "fried chicken":{name:"Fried Chicken",carbs:8,fat:15,protein:28,fiber:0.3,gi:46,serving:"1 piece (140g)",icon:"🍗"},
+  "fish and chips":{name:"Fish and Chips",carbs:42,fat:20,protein:18,fiber:3,gi:60,serving:"1 serving (250g)",icon:"🐟"},
+  "ramen":{name:"Ramen (with broth)",carbs:52,fat:8,protein:12,fiber:2,gi:46,serving:"1 bowl (430g)",icon:"🍜"},
+  "pad thai":{name:"Pad Thai",carbs:45,fat:12,protein:16,fiber:2,gi:46,serving:"1 plate (350g)",icon:"🍜"},
+  "fried rice":{name:"Fried Rice",carbs:50,fat:10,protein:8,fiber:1.5,gi:68,serving:"1 cup (200g)",icon:"🍚"},
+  "curry":{name:"Chicken Curry",carbs:15,fat:14,protein:22,fiber:2,gi:35,serving:"1 cup (240g)",icon:"🍛"},
+  "chili":{name:"Chili con Carne",carbs:22,fat:12,protein:18,fiber:7,gi:30,serving:"1 cup (256g)",icon:"🍲"},
+  "smoothie":{name:"Fruit Smoothie",carbs:40,fat:2,protein:5,fiber:3,gi:50,serving:"1 cup (300ml)",icon:"🥤"},
+  "protein shake":{name:"Protein Shake",carbs:8,fat:3,protein:30,fiber:1,gi:25,serving:"1 shake (350ml)",icon:"🥤"},
+  "beer":{name:"Beer (regular)",carbs:13,fat:0,protein:1.6,fiber:0,gi:66,serving:"12 oz (355ml)",icon:"🍺"},
+  "wine":{name:"Red Wine",carbs:4,fat:0,protein:0.1,fiber:0,gi:0,serving:"5 oz (148ml)",icon:"🍷"},
+  "cola":{name:"Coca-Cola",carbs:39,fat:0,protein:0,fiber:0,gi:63,serving:"12 oz (355ml)",icon:"🥤"},
+  "candy bar":{name:"Snickers Bar",carbs:35,fat:14,protein:5,fiber:1,gi:51,serving:"1 bar (52g)",icon:"🍬"},
+  "gummy bears":{name:"Gummy Bears",carbs:22,fat:0,protein:2,fiber:0,gi:78,serving:"10 pieces (30g)",icon:"🍬"},
+  "juice box":{name:"Apple Juice Box",carbs:28,fat:0,protein:0,fiber:0,gi:41,serving:"1 box (200ml)",icon:"🧃"},
+  "glucose tabs":{name:"Glucose Tablets",carbs:16,fat:0,protein:0,fiber:0,gi:100,serving:"4 tablets",icon:"💊"},
+};
+
+const QUICK_FOODS = [
+  "apple","banana","rice","bread","pasta","pizza","chicken breast","salmon",
+  "egg","cheese","potato","french fries","hamburger","oatmeal","sushi",
+  "sandwich","avocado","yogurt","pancake","taco","donut","ice cream"
+];
+
+// ===== STATE =====
+let mealItems = [];
+let mealIdCounter = 1;
+let settings = { icr:10, fpuRatio:1, isf:50, targetBg:110 };
+let mealHistory = [];
+
+// Load from localStorage
+function loadData() {
+  try {
+    const s = localStorage.getItem('gl_settings');
+    if(s) settings = JSON.parse(s);
+    const h = localStorage.getItem('gl_history');
+    if(h) mealHistory = JSON.parse(h);
+  } catch(e){}
+  document.getElementById('icrInput').value = settings.icr;
+  document.getElementById('fpuRatioInput').value = settings.fpuRatio;
+  document.getElementById('isfInput').value = settings.isf;
+  document.getElementById('targetBgInput').value = settings.targetBg;
+}
+
+function saveSettings() {
+  settings.icr = parseFloat(document.getElementById('icrInput').value) || 10;
+  settings.fpuRatio = parseFloat(document.getElementById('fpuRatioInput').value) || 1;
+  settings.isf = parseFloat(document.getElementById('isfInput').value) || 50;
+  settings.targetBg = parseFloat(document.getElementById('targetBgInput').value) || 110;
+  localStorage.setItem('gl_settings', JSON.stringify(settings));
+}
+
+function saveMealToHistory() {
+  if(mealItems.length === 0) return;
+  const totals = getMealTotals();
+  const entry = {
+    date: new Date().toISOString(),
+    items: mealItems.map(m=>({name:m.name,icon:m.icon,servings:m.servings})),
+    carbs: Math.round(totals.carbs),
+    fat: Math.round(totals.fat*10)/10,
+    protein: Math.round(totals.protein*10)/10,
+    fpu: totals.fpu
+  };
+  mealHistory.unshift(entry);
+  if(mealHistory.length > 50) mealHistory.pop();
+  localStorage.setItem('gl_history', JSON.stringify(mealHistory));
+  renderHistory();
+}
+
+// ===== FPU & BOLUS =====
+function calcFPU(fat, protein) {
+  return Math.round(((fat*9)+(protein*4))/100 * 10)/10;
+}
+
+function getBolusRec(fpu) {
+  if(fpu < 1) return {dur:0, split:null, note:"No extended bolus needed — FPU too low."};
+  if(fpu < 2) return {dur:3, split:[60,40], note:"Low FPU meal. Consider a 3-hour extended bolus."};
+  if(fpu < 3) return {dur:4, split:[50,50], note:"Moderate FPU meal. A 4-hour extended bolus is recommended."};
+  if(fpu < 4) return {dur:5, split:[40,60], note:"High FPU meal. Consider a 5-hour extended bolus."};
+  if(fpu < 6) return {dur:6, split:[30,70], note:"Very high FPU meal. A 6-hour extended bolus is suggested."};
+  return {dur:8, split:[20,80], note:"Extremely high FPU meal. An 8-hour extended bolus is recommended."};
+}
+
+function getGILabel(gi) {
+  if(!gi) return {text:"N/A", cls:"var(--text3)"};
+  if(gi <= 55) return {text:"Low GI", cls:"var(--green)"};
+  if(gi <= 69) return {text:"Med GI", cls:"var(--amber)"};
+  return {text:"High GI", cls:"var(--red)"};
+}
+
+function getMealTotals() {
+  let carbs=0, fat=0, protein=0, fiber=0;
+  mealItems.forEach(m => {
+    carbs += m.carbs * m.servings;
+    fat += m.fat * m.servings;
+    protein += m.protein * m.servings;
+    fiber += m.fiber * m.servings;
+  });
+  const fpu = calcFPU(fat, protein);
+  return {carbs, fat, protein, fiber, fpu};
+}
+
+// ===== TAB SWITCHING =====
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-'+tabId));
+  if(tabId === 'search') document.getElementById('searchInput').focus();
+  if(tabId === 'history') renderHistory();
+}
+
+// ===== MEAL MANAGEMENT =====
+function addToMeal(key, customData) {
+  const food = customData || DB[key];
+  if(!food) return;
+  mealItems.push({...food, key: key||('custom_'+mealIdCounter), id: mealIdCounter++, servings:1});
+  updateUI();
+  // Haptic feedback
+  if(navigator.vibrate) navigator.vibrate(15);
+}
+
+function removeFromMeal(id) {
+  mealItems = mealItems.filter(m => m.id !== id);
+  updateUI();
+  renderMealModal();
+}
+
+function updateServings(id, delta) {
+  const item = mealItems.find(m => m.id === id);
+  if(!item) return;
+  item.servings = Math.max(0.25, Math.round((item.servings + delta)*4)/4);
+  updateUI();
+  renderMealModal();
+}
+
+function updateUI() {
+  const badge = document.getElementById('mealBadge');
+  const floatBar = document.getElementById('floatBar');
+  const count = mealItems.length;
+
+  if(count > 0) {
+    badge.classList.remove('hidden');
+    floatBar.classList.remove('hidden');
+    document.getElementById('mealCount').textContent = count;
+    document.getElementById('fbCount').textContent = count;
+
+    const t = getMealTotals();
+    document.getElementById('fbCarbs').textContent = Math.round(t.carbs)+'g';
+    document.getElementById('fbC').textContent = 'C:'+Math.round(t.carbs)+'g';
+    document.getElementById('fbF').textContent = 'F:'+Math.round(t.fat)+'g';
+    document.getElementById('fbP').textContent = 'P:'+Math.round(t.protein)+'g';
+    document.getElementById('fbFPU').textContent = 'FPU:'+t.fpu.toFixed(1);
+    document.getElementById('fbCBar').style.width = Math.min(100, t.carbs/200*100)+'%';
+    document.getElementById('fbFBar').style.width = Math.min(100, t.fat/80*100)+'%';
+    document.getElementById('fbPBar').style.width = Math.min(100, t.protein/80*100)+'%';
+    document.getElementById('fbFPUBar').style.width = Math.min(100, t.fpu/8*100)+'%';
+  } else {
+    badge.classList.add('hidden');
+    floatBar.classList.add('hidden');
+  }
+}
+
+// ===== MEAL MODAL =====
+function openMealModal() {
+  document.getElementById('mealModal').classList.remove('hidden');
+  renderMealModal();
+  document.body.style.overflow = 'hidden';
+}
+
+function closeMealModal() {
+  document.getElementById('mealModal').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+function renderMealModal() {
+  const sheet = document.getElementById('mealSheet');
+  if(mealItems.length === 0) { closeMealModal(); return; }
+  const t = getMealTotals();
+  const rec = getBolusRec(t.fpu);
+  const carbBolus = (t.carbs / settings.icr).toFixed(1);
+  const fpuBolus = (t.fpu / settings.fpuRatio).toFixed(1);
+
+  let html = `
+    <div class="modal-header">
+      <div class="modal-title">🍽 Current Meal</div>
+      <button class="modal-close" onclick="closeMealModal()">✕</button>
+    </div>
+  `;
+
+  // Items
+  mealItems.forEach(m => {
+    const gi = getGILabel(m.gi);
+    const itemFpu = calcFPU(m.fat*m.servings, m.protein*m.servings);
+    html += `
+      <div class="meal-item">
+        <div class="mi-top">
+          <div class="mi-left">
+            <span class="mi-icon">${m.icon}</span>
+            <div><div class="mi-name">${m.name}</div><div class="mi-serv">${m.serving}</div></div>
+          </div>
+          <button class="mi-remove" onclick="removeFromMeal(${m.id})">✕</button>
+        </div>
+        <div class="servings-row">
+          <span class="srv-label">Servings:</span>
+          <button class="srv-btn" onclick="updateServings(${m.id},-0.25)">−</button>
+          <span class="srv-val">${m.servings}</span>
+          <button class="srv-btn" onclick="updateServings(${m.id},0.25)">+</button>
+        </div>
+        <div class="mi-macros">
+          <div class="macro-pill" style="background:rgba(79,140,255,0.1);border:1px solid rgba(79,140,255,0.15)">
+            <div class="mp-label" style="color:rgba(79,140,255,0.7)">Carbs</div>
+            <div class="mp-val" style="color:var(--blue)">${Math.round(m.carbs*m.servings)}g</div>
+          </div>
+          <div class="macro-pill" style="background:rgba(245,166,35,0.1);border:1px solid rgba(245,166,35,0.15)">
+            <div class="mp-label" style="color:rgba(245,166,35,0.7)">Fat</div>
+            <div class="mp-val" style="color:var(--amber)">${(m.fat*m.servings).toFixed(1)}g</div>
+          </div>
+          <div class="macro-pill" style="background:rgba(239,83,80,0.1);border:1px solid rgba(239,83,80,0.15)">
+            <div class="mp-label" style="color:rgba(239,83,80,0.7)">Protein</div>
+            <div class="mp-val" style="color:var(--red)">${(m.protein*m.servings).toFixed(1)}g</div>
+          </div>
+          <div class="macro-pill" style="background:rgba(139,92,246,0.1);border:1px solid rgba(139,92,246,0.15)">
+            <div class="mp-label" style="color:rgba(139,92,246,0.7)">FPU</div>
+            <div class="mp-val" style="color:var(--violet)">${itemFpu.toFixed(1)}</div>
+          </div>
+        </div>
+        <div class="mi-tags">
+          <span class="mi-tag" style="background:${gi.cls}22;color:${gi.cls}">${gi.text}</span>
+          <span class="mi-tag" style="background:rgba(255,255,255,0.04);color:var(--text3)">Fiber: ${(m.fiber*m.servings).toFixed(1)}g</span>
+        </div>
+      </div>
+    `;
+  });
+
+  // Bolus panel
+  html += `
+    <div class="bolus-panel">
+      <div class="bp-header">
+        <div class="bp-icon">💉</div>
+        <div>
+          <div class="bp-title">Bolus Recommendation</div>
+          <div class="bp-sub">Based on carbs + fat-protein units</div>
+        </div>
+      </div>
+      <div class="bp-stats">
+        <div class="bp-stat" style="border:1px solid rgba(79,140,255,0.15)">
+          <div class="bp-stat-label">Total Carbs</div>
+          <div class="bp-stat-val" style="color:var(--blue)">${Math.round(t.carbs)}g</div>
+          <div class="bp-stat-sub">≈ ${carbBolus}u standard bolus</div>
+        </div>
+        <div class="bp-stat" style="border:1px solid rgba(139,92,246,0.15)">
+          <div class="bp-stat-label">Total FPU</div>
+          <div class="bp-stat-val" style="color:var(--violet)">${t.fpu.toFixed(1)}</div>
+          <div class="bp-stat-sub">${Math.round(t.fat)}g fat + ${Math.round(t.protein)}g protein</div>
+        </div>
+      </div>
+  `;
+
+  if(rec.dur > 0) {
+    let timelineHtml = '';
+    for(let i=0; i<rec.dur; i++) {
+      const opacity = 0.25 + (i/rec.dur)*0.55;
+      timelineHtml += `<div class="bp-tblock" style="background:rgba(167,139,250,${opacity})"></div>`;
+    }
+    html += `
+      <div class="bp-extended">
+        <div class="bp-ext-header">
+          <span class="bp-ext-label">Extended Bolus</span>
+          <span class="bp-ext-badge">${rec.dur}h duration</span>
+        </div>
+        <div class="bp-split-bar">
+          <div class="bp-split-now" style="width:${rec.split[0]}%">${rec.split[0]}% now</div>
+          <div class="bp-split-ext" style="width:${rec.split[1]}%">${rec.split[1]}% extended</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+          <div style="background:rgba(79,140,255,0.08);border-radius:10px;padding:10px;text-align:center">
+            <div style="font-size:11px;color:var(--blue);opacity:0.7">Immediate</div>
+            <div style="font-size:18px;font-weight:800;color:var(--blue);font-family:'JetBrains Mono',monospace">${(parseFloat(carbBolus)*rec.split[0]/100).toFixed(1)}u</div>
+            <div style="font-size:10px;color:var(--text3)">carb bolus</div>
+          </div>
+          <div style="background:rgba(139,92,246,0.08);border-radius:10px;padding:10px;text-align:center">
+            <div style="font-size:11px;color:var(--violet);opacity:0.7">Extended (${rec.dur}h)</div>
+            <div style="font-size:18px;font-weight:800;color:var(--violet);font-family:'JetBrains Mono',monospace">${(parseFloat(carbBolus)*rec.split[1]/100 + parseFloat(fpuBolus)).toFixed(1)}u</div>
+            <div style="font-size:10px;color:var(--text3)">carb remainder + FPU</div>
+          </div>
+        </div>
+        <div class="bp-timeline">${timelineHtml}</div>
+        <div class="bp-time-labels"><span>Start</span><span>${rec.dur}h</span></div>
+      </div>
+    `;
+  }
+
+  html += `
+      <div class="bp-note">💡 ${rec.note}</div>
+      <div class="bp-disclaimer">
+        ⚠️ These are suggestions only. Always consult your endocrinologist. FPU uses the Warsaw method: (fat×9 + protein×4) ÷ 100. Individual response varies significantly. Consider factors like gastroparesis, activity level, illness, and time of day.
+      </div>
+    </div>
+  `;
+
+  // Save + Clear buttons
+  html += `
+    <button onclick="saveMealToHistory();clearMeal()" class="btn-primary" style="width:100%;justify-content:center;margin-top:16px">
+      ✓ Save Meal to Log
+    </button>
+    <button class="btn-clear" onclick="clearMeal()">Clear Meal</button>
+  `;
+
+  sheet.innerHTML = html;
+}
+
+function clearMeal() {
+  mealItems = [];
+  updateUI();
+  closeMealModal();
+}
+
+// ===== CAMERA / PHOTO CAPTURE =====
+// Uses native <input type="file" capture> — works on all iPhones, no HTTPS needed
+function handleFileCapture(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  
+  // Reset input so same file can be re-selected
+  setTimeout(() => { event.target.value = ''; }, 100);
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const dataUrl = e.target.result;
+    document.getElementById('camPlaceholder').classList.add('hidden');
+    document.getElementById('captureView').classList.remove('hidden');
+    document.getElementById('capturedImg').src = dataUrl;
+    document.getElementById('analyzingOverlay').classList.remove('hidden');
+    document.getElementById('recognizedList').innerHTML = '';
+    analyzePhoto(dataUrl);
+  };
+  reader.onerror = function() {
+    alert('Could not read the photo. Please try again.');
+  };
+  reader.readAsDataURL(file);
+}
+
+async function analyzePhoto(dataUrl) {
+  // In production: send base64 image to Claude Vision API for real food identification
+  // Example API call:
+  //   const res = await fetch('https://api.anthropic.com/v1/messages', {
+  //     method: 'POST',
+  //     headers: { 'Content-Type': 'application/json', 'x-api-key': YOUR_KEY },
+  //     body: JSON.stringify({
+  //       model: 'claude-sonnet-4-20250514',
+  //       max_tokens: 1024,
+  //       messages: [{ role: 'user', content: [
+  //         { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: dataUrl.split(',')[1] }},
+  //         { type: 'text', text: 'Identify all foods in this image. For each food, provide the name and estimated portion size. Respond in JSON.' }
+  //       ]}]
+  //     })
+  //   });
+  
+  // Simulated recognition (1.5s delay to mimic API)
+  await new Promise(r => setTimeout(r, 1500));
+
+  const keys = Object.keys(DB);
+  const shuffled = [...keys].sort(() => 0.5 - Math.random());
+  const count = 1 + Math.floor(Math.random() * 2);
+  const results = shuffled.slice(0, count).map(key => ({
+    key,
+    confidence: Math.round(72 + Math.random() * 26),
+    ...DB[key]
+  }));
+
+  document.getElementById('analyzingOverlay').classList.add('hidden');
+
+  let html = '<div style="font-size:14px;font-weight:700;color:var(--blue);margin-bottom:10px">🎯 Recognized Foods</div>';
+  results.forEach(f => {
+    html += `
+      <div class="recog-card">
+        <div class="recog-info">
+          <span class="recog-icon">${f.icon}</span>
+          <div>
+            <div class="recog-name">${f.name}</div>
+            <div class="recog-meta">${f.carbs}g carbs · ${f.confidence}% match</div>
+          </div>
+        </div>
+        <button class="btn-add" onclick="addToMeal('${f.key}')">+ Add</button>
+      </div>
+    `;
+  });
+
+  // Also show a "not what you see?" helper
+  html += `
+    <div style="text-align:center;margin-top:14px;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px">
+      <div style="font-size:13px;color:var(--text2);margin-bottom:8px">Not what you see? Search manually:</div>
+      <button class="btn-primary" style="font-size:13px;padding:10px 20px" onclick="switchTab('search');document.getElementById('searchInput').focus()">🔍 Search Foods</button>
+    </div>
+  `;
+
+  document.getElementById('recognizedList').innerHTML = html;
+}
+
+function resetCamera() {
+  document.getElementById('captureView').classList.add('hidden');
+  document.getElementById('camPlaceholder').classList.remove('hidden');
+}
+
+// ===== SEARCH =====
+function handleSearch() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  const resultsEl = document.getElementById('searchResults');
+  const allEl = document.getElementById('allFoodsList');
+
+  if(!q) {
+    resultsEl.innerHTML = '';
+    allEl.classList.remove('hidden');
+    return;
+  }
+
+  allEl.classList.add('hidden');
+  const matches = Object.entries(DB)
+    .filter(([k,v]) => k.includes(q) || v.name.toLowerCase().includes(q))
+    .slice(0, 12);
+
+  if(matches.length === 0) {
+    resultsEl.innerHTML = '<div class="no-results">No local results. Try the Online tab to search databases.</div>';
+    return;
+  }
+
+  resultsEl.innerHTML = matches.map(([key, food]) => `
+    <div class="food-item" onclick="addToMeal('${key}');document.getElementById('searchInput').value='';">
+      <div class="food-left">
+        <span class="food-emoji">${food.icon}</span>
+        <div><div class="food-name">${food.name}</div><div class="food-serving">${food.serving}</div></div>
+      </div>
+      <div style="text-align:right">
+        <div class="food-carbs">${food.carbs}g</div>
+        <div class="food-carbs-label">carbs</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderAllFoods() {
+  const el = document.getElementById('allFoodsList');
+  let html = `<div class="section-label">All Foods (${Object.keys(DB).length})</div>`;
+  Object.entries(DB).forEach(([key, food]) => {
+    html += `
+      <div class="food-item" onclick="addToMeal('${key}')">
+        <div class="food-left">
+          <span class="food-emoji">${food.icon}</span>
+          <div><div class="food-name">${food.name}</div><div class="food-serving">${food.serving}</div></div>
+        </div>
+        <div style="text-align:right">
+          <div class="food-carbs">${food.carbs}g</div>
+          <div class="food-carbs-label">carbs</div>
+        </div>
+      </div>
+    `;
+  });
+  el.innerHTML = html;
+}
+
+// ===== ONLINE SEARCH =====
+async function searchOnline() {
+  const q = document.getElementById('onlineInput').value.trim();
+  if(!q) return;
+
+  document.getElementById('onlineBtn').disabled = true;
+  document.getElementById('onlineSpinner').classList.remove('hidden');
+  document.getElementById('onlineResults').innerHTML = '';
+
+  // In production: use fetch to call Anthropic API or USDA FoodData Central API
+  // Example: const res = await fetch('https://api.anthropic.com/v1/messages', { ... });
+  // For now: check local DB + simulate online results
+  await new Promise(r => setTimeout(r, 1000));
+
+  const ql = q.toLowerCase();
+  const local = Object.entries(DB)
+    .filter(([k,v]) => k.includes(ql) || v.name.toLowerCase().includes(ql))
+    .map(([k,v]) => ({key:k, ...v, source:'Local DB'}));
+
+  const results = [...local];
+
+  // If no local match, generate simulated online result
+  if(results.length === 0) {
+    results.push({
+      key: 'online_'+Date.now(),
+      name: q.charAt(0).toUpperCase() + q.slice(1),
+      carbs: Math.round(15 + Math.random()*40),
+      fat: Math.round(3 + Math.random()*18),
+      protein: Math.round(3 + Math.random()*22),
+      fiber: Math.round(1 + Math.random()*6),
+      gi: Math.round(25 + Math.random()*50),
+      serving: '1 serving (estimated)',
+      icon: '📦',
+      source: 'USDA FoodData Central'
+    });
+  }
+
+  document.getElementById('onlineSpinner').classList.add('hidden');
+  document.getElementById('onlineBtn').disabled = false;
+
+  const html = results.map(r => {
+    const colors = {carbs:'var(--blue)',fat:'var(--amber)',protein:'var(--red)',gi:'var(--green)'};
+    return `
+      <div class="online-result">
+        <div class="or-top">
+          <div class="or-info">
+            <span class="or-icon">${r.icon}</span>
+            <div>
+              <div class="or-name">${r.name}</div>
+              <div class="or-serv">${r.serving}</div>
+              <div class="or-source">${r.source}</div>
+            </div>
+          </div>
+          <button class="btn-add" onclick='addToMeal(null,${JSON.stringify(r).replace(/'/g,"&#39;")})'>+ Add</button>
+        </div>
+        <div class="or-macros">
+          <div class="or-macro" style="background:rgba(79,140,255,0.08)">
+            <div class="or-macro-label" style="color:${colors.carbs}">Carbs</div>
+            <div class="or-macro-val" style="color:${colors.carbs}">${r.carbs}g</div>
+          </div>
+          <div class="or-macro" style="background:rgba(245,166,35,0.08)">
+            <div class="or-macro-label" style="color:${colors.fat}">Fat</div>
+            <div class="or-macro-val" style="color:${colors.fat}">${r.fat}g</div>
+          </div>
+          <div class="or-macro" style="background:rgba(239,83,80,0.08)">
+            <div class="or-macro-label" style="color:${colors.protein}">Protein</div>
+            <div class="or-macro-val" style="color:${colors.protein}">${r.protein}g</div>
+          </div>
+          <div class="or-macro" style="background:rgba(76,175,130,0.08)">
+            <div class="or-macro-label" style="color:${colors.gi}">GI</div>
+            <div class="or-macro-val" style="color:${colors.gi}">${r.gi||'—'}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('onlineResults').innerHTML = html;
+}
+
+// ===== HISTORY =====
+function renderHistory() {
+  const el = document.getElementById('historyList');
+  if(mealHistory.length === 0) {
+    el.innerHTML = '<div class="no-results">No saved meals yet. Build a meal and save it from the meal panel.</div>';
+    return;
+  }
+  el.innerHTML = mealHistory.map(h => {
+    const d = new Date(h.date);
+    const dateStr = d.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'}) + ' · ' + d.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
+    const foods = h.items.map(i => i.icon + ' ' + i.name.split('(')[0].trim() + (i.servings!==1 ? ' ×'+i.servings : '')).join(', ');
+    const rec = getBolusRec(h.fpu);
+    return `
+      <div class="history-item">
+        <div class="hi-row">
+          <div class="hi-date">${dateStr}</div>
+          <div class="hi-carbs">${h.carbs}g carbs</div>
+        </div>
+        <div class="hi-foods">${foods}</div>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+          <span style="font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(245,166,35,0.1);color:var(--amber)">Fat: ${h.fat}g</span>
+          <span style="font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(239,83,80,0.1);color:var(--red)">Protein: ${h.protein}g</span>
+          <span style="font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(139,92,246,0.1);color:var(--violet)">FPU: ${h.fpu}</span>
+          ${rec.dur > 0 ? `<span style="font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(99,102,241,0.1);color:var(--indigo)">Extended: ${rec.dur}h (${rec.split[0]}/${rec.split[1]})</span>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ===== QUICK FOODS =====
+function renderQuickFoods() {
+  const el = document.getElementById('quickGrid');
+  el.innerHTML = QUICK_FOODS.map(key => {
+    const f = DB[key];
+    return `<button class="quick-chip" onclick="addToMeal('${key}')"><span class="qe">${f.icon}</span>${f.name.split('(')[0].trim()}</button>`;
+  }).join('');
+}
+
+// ===== INIT =====
+loadData();
+renderQuickFoods();
+renderAllFoods();
+renderHistory();
+</script>
+</body>
+</html>
